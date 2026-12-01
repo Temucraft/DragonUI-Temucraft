@@ -28,7 +28,10 @@ local function IsQuestieReady()
     return Questie and Questie.started == true or false
 end
 
--- Cede to Questie by default (avoids duplicate icons) until the user explicitly picks DragonUI.
+-- Temucraft: DragonUI draws the icons by default (questieCoexist = "dragonui" in database.lua) and Questie's own
+-- nameplate icons are turned off, as if "Use DragonUI" with the default icons was picked. The wizard never opens by
+-- itself at login; it opens only when "Ask" is picked in the options (Nameplates > Icons With Questie).
+-- "ask" (picked in the options): cede to Questie until the user picks.
 function NP.quest_coexist.ShouldDeferToQuestie()
     local q = NP.config.GetCfg().questIcons
     if not q or q.questieCoexist == "dragonui" then return false end
@@ -265,8 +268,22 @@ local function BuildPopup()
     return f
 end
 
--- Wait for Questie.started, rebuild for loot, then offer the wizard once its tutorial closes.
-local watcher
+-- "dragonui": Questie's own nameplate icons off, without a reload. Questie checks the flag on every plate refresh, so
+-- icons it already drew go away on its next refresh (asked for here once it is up).
+local function TurnOffQuestieIcons(refresh)
+    local q = NP.config.GetCfg().questIcons
+    if not q or q.questieCoexist ~= "dragonui" then return end
+    local qdb = Questie and Questie.db and Questie.db.profile
+    if not qdb or qdb.nameplateEnabled ~= true then return end
+    qdb.nameplateEnabled = false
+    if refresh and QuestieLoader and QuestieLoader.ImportModule then
+        local ok, plates = pcall(QuestieLoader.ImportModule, QuestieLoader, "QuestieNameplate")
+        if ok and plates and plates.UpdateNameplate then pcall(plates.UpdateNameplate, plates) end
+    end
+end
+
+-- Wait for Questie.started, rebuild for loot; offer the wizard (once Questie's tutorial closes) only when asked to.
+local watcher, offerWanted
 local function StartWatcher()
     if watcher then return end
     watcher = CreateFrame("Frame")
@@ -284,10 +301,11 @@ local function StartWatcher()
         -- Questie is up: rebuild once so loot resolves, even before/without the wizard.
         if not rebuilt then
             rebuilt = true
+            TurnOffQuestieIcons(true)
             if NP.quest and NP.quest.OnQuestLogChanged then NP.quest.OnQuestLogChanged() end
         end
         local q = NP.config.GetCfg().questIcons
-        if not q or q.enabled ~= true or q.questieCoexist ~= "ask" then
+        if not q or q.enabled ~= true or q.questieCoexist ~= "ask" or not offerWanted then
             self:SetScript("OnUpdate", nil)
             watcher = nil
             return
@@ -297,6 +315,7 @@ local function StartWatcher()
         if tut and tut.IsShown and tut:IsShown() then return end
         self:SetScript("OnUpdate", nil)
         watcher = nil
+        offerWanted = nil
         BuildPopup():Show()
     end)
 end
@@ -312,11 +331,14 @@ local function EnsureProfileHook()
     addon.db.RegisterCallback(NP.quest_coexist, "OnProfileCopied", onProfile)
 end
 
--- Wait for Questie to finish loading, then rebuild (loot) and offer the wizard if undecided.
-function NP.quest_coexist.Check()
+-- Wait for Questie to finish loading, then rebuild (loot). offer: "Ask" was just picked in the options, so show the
+-- wizard; at login (PLAYER_ENTERING_WORLD) and on profile changes it is never shown.
+function NP.quest_coexist.Check(offer)
     EnsureProfileHook()
     local q = NP.config.GetCfg().questIcons
     if not q or q.enabled ~= true then return end
     if not (Questie or QuestieLoader) then return end
+    if offer then offerWanted = true end
+    TurnOffQuestieIcons(false)   -- before Questie sets up its nameplates, when it hasn't yet
     StartWatcher()
 end

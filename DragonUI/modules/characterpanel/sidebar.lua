@@ -977,7 +977,7 @@ local function expand()
     if not cf or not CP:CanLayout() or not CP:Enabled() then return end
     buildSidebar()
     if not pane then return end
-    cf:SetWidth(EXPANDED_WIDTH)
+    cf:SetWidth(CP.SharedWidth and CP.SharedWidth() or EXPANDED_WIDTH)   -- Temucraft: the same width on every tab
     cf.InsetRight:Show()
     refresh()
 

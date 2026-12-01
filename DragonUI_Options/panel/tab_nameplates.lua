@@ -1771,7 +1771,7 @@ local function BuildQuestSubTab(scroll)
             if not (np and np.quest_coexist) then return end
             local val = C:GetDBValue(DB .. ".questIcons.questieCoexist")
             if np.quest_coexist.ApplyChoice then np.quest_coexist.ApplyChoice(val) end
-            if val == "ask" and np.quest_coexist.Check then np.quest_coexist.Check() end
+            if val == "ask" and np.quest_coexist.Check then np.quest_coexist.Check(true) end -- picked here: offer the wizard now
         end,
     })
     C:AddToggle(general, {

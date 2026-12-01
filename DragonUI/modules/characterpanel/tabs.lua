@@ -255,6 +255,13 @@ function CP.WidthForTabs(base)
     return math.max(base or 0, CP.TabStripWidth() + TAB_RIGHT_MARGIN)
 end
 
+-- Temucraft: one width for every tab of the window: the Character tab's (with its stats sidebar out), or the tab
+-- strip's when that is wider. The frame, its title, close button and tab strip stay put when switching tabs; the
+-- list tabs' contents follow the frame's right edge.
+function CP.SharedWidth()
+    return CP.WidthForTabs(math.max(CP.EXPANDED_WIDTH or CP.LIST_WIDTH, CP.LIST_WIDTH))
+end
+
 function CP.TabStripRight()
     local right, cf = nil, _G.CharacterFrame
     if not cf then return nil end

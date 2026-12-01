@@ -229,7 +229,7 @@ function CP.ReassertPanelSize()
     if CP.SetInsetForTab then CP.SetInsetForTab(active) end
     -- After SetInsetForTab, never instead of it: that one owns the narrow width the sidebar widens.
     if cf.InsetRight and cf.InsetRight:IsShown() and CP.EXPANDED_WIDTH then
-        cf:SetWidth(CP.EXPANDED_WIDTH)
+        cf:SetWidth(CP.SharedWidth and CP.SharedWidth() or CP.EXPANDED_WIDTH)   -- Temucraft: the same width on every tab
     end
     if CP.ReanchorCloseButton then CP.ReanchorCloseButton() end
     reasserting = false
