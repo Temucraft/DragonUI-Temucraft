@@ -331,27 +331,48 @@ local function tipRowUnderMouse()
         if level:IsShown() then
             for _, button in ipairs(level.buttons) do
                 if button:IsShown() and button.entry and button.entry.tooltip and button:IsMouseOver() then
-                    return button
+                    return button, level
                 end
             end
         end
     end
 end
 
+-- Temucraft: an option's tooltip sits beside the whole menu (right of it, or left when the screen ends there), at the
+-- row's height, so it never covers the menu's own text.
+local function placeTipBeside(row, level)
+    local left, right, top = level:GetLeft(), level:GetRight(), row:GetTop()
+    if not (left and right and top) then return end
+    local levelScale, tipScale = level:GetEffectiveScale(), GameTooltip:GetEffectiveScale()
+    local screen = UIParent:GetRight() * UIParent:GetEffectiveScale()
+    local width = GameTooltip:GetWidth() * tipScale
+    local x
+    if right * levelScale + 4 + width <= screen or left * levelScale - 4 - width < 0 then
+        x = right * levelScale + 4
+        GameTooltip:ClearAllPoints()
+        GameTooltip:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", x / tipScale, top * row:GetEffectiveScale() / tipScale)
+    else
+        x = left * levelScale - 4
+        GameTooltip:ClearAllPoints()
+        GameTooltip:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", x / tipScale, top * row:GetEffectiveScale() / tipScale)
+    end
+end
+
 -- Polled rather than OnEnter: a lent overlay covers its row and takes the row's mouse events.
 local function syncTip()
-    local row = tipRowUnderMouse()
+    local row, level = tipRowUnderMouse()
     if row == menu.tipRow then return end
     if menu.tipRow and GameTooltip:IsOwned(menu.tipRow) then GameTooltip:Hide() end
     menu.tipRow = row
     if not row then return end
-    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip:SetOwner(row, "ANCHOR_NONE")   -- placed beside the menu after Show (placeTipBeside)
     -- A raised menu would otherwise paint over a tooltip left at the stock level.
     if menu.style == STYLES.forever and GameTooltip:GetFrameLevel() < FOREVER_LEVEL + 40 then
         GameTooltip:SetFrameLevel(FOREVER_LEVEL + 40)
     end
     row.entry.tooltip(GameTooltip, row.entry)
     GameTooltip:Show()
+    placeTipBeside(row, level)
 end
 
 -- Only a press that starts outside counts, so dragging out of a row keeps the menu.

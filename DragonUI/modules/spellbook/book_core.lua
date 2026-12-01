@@ -123,12 +123,26 @@ function Book.PlayerLevel()
     return math.max(UnitLevel("player"), Book.levelHint or 0)
 end
 
+-- Temucraft: "Show All Ranks" follows the client's ShowAllSpellRanks setting when this client has it (Blizzard's own
+-- checkbox uses it), else the profile's own switch: on a client without that setting SetCVar did nothing and the
+-- option never changed anything.
+function Book.AllRanksOn()
+    local value = GetCVar("ShowAllSpellRanks")
+    if value ~= nil then return value == "1" end
+    return Book.Config().showAllRanks and true or false
+end
+
+function Book.SetAllRanks(on)
+    if GetCVar("ShowAllSpellRanks") ~= nil then SetCVar("ShowAllSpellRanks", on and "1" or "0") end
+    Book.Config().showAllRanks = on and true or false
+end
+
 function Book.Filters()
     return {
         query = Book.query,
         hidePassives = Book.Config().hidePassives and true or false,
         hideUnlearned = Book.Config().hideUnlearned and true or false,
-        allRanks = GetCVarBool("ShowAllSpellRanks") and true or false,
+        allRanks = Book.AllRanksOn(),
         level = Book.PlayerLevel(),
         raceBit = Book.RaceBit(select(2, UnitRace("player"))),
         trainer = Book.TrainerIndex(select(2, UnitClass("player"))),

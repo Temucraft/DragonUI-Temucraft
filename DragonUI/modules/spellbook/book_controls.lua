@@ -16,7 +16,8 @@ local SEARCH_W, SEARCH_MIN = 220, 90
 local CORNER_SPEED = 32
 
 -- Left to right on screen; the category ids behind them (and the secure data) keep their numbers.
-local TAB_ORDER = { Book.GENERAL, Book.RACIAL, Book.CLASS, Book.PET }
+-- Temucraft: General | <Class> | Racials (Racials last, as Ryan asked), then the pet.
+local TAB_ORDER = { Book.GENERAL, Book.CLASS, Book.RACIAL, Book.PET }
 local TAB_BINDINGS = { [Book.CLASS] = "TOGGLESPELLBOOK", [Book.GENERAL] = "TOGGLESPELLBOOK",
     [Book.RACIAL] = "TOGGLESPELLBOOK", [Book.PET] = "TOGGLEPETBOOK" }
 
@@ -376,7 +377,7 @@ end
 
 -- Ranks follow the client setting behind Blizzard's own checkbox, so both books agree.
 local function allRanksOn()
-    return GetCVarBool("ShowAllSpellRanks") and true or false
+    return Book.AllRanksOn()
 end
 
 local ONE_RANK_NOTE = tr["Only spells that keep their lower ranks have one: mana and health spells. Energy, rage and runic power abilities keep only their highest rank."]
@@ -422,7 +423,7 @@ local SELECTOR = {
 local BASE = {
     { text = tr["Spellbook settings"], isTitle = true },
     checkItem(tr["Show All Ranks"], allRanksOn, function()
-        SetCVar("ShowAllSpellRanks", allRanksOn() and "0" or "1")
+        Book.SetAllRanks(not allRanksOn())
         fillMenu()
     end, explain(tr["Show All Ranks"], tr["Every rank of a spell gets its own card, with the level it is learned at."],
         tr["Only spells that keep their lower ranks have more than one: mana and health spells. Energy, rage and runic power abilities keep only their highest rank."])),

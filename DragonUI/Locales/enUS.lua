@@ -889,6 +889,8 @@ L["Spells you can cast that are on none of your action bars glow, so you can see
 L["The lower ranks open in a list under the spell's icon."] = true
 L["A tab on the card's side slides the lower ranks out beside it."] = true
 L["Lower Ranks"] = true
+L["Lower ranks: click the small tab left of the icon."] = true
+L["Lower ranks: click the arrow under the icon."] = true
 
 -- Dropdown placeholder
 L["Click to select"] = true

@@ -539,14 +539,32 @@ function Book.IsRacial(entry)
     return entry ~= nil and entry.book == "spell" and type(entry.sub) == "string" and entry.sub:find("^Racial") ~= nil
 end
 
--- "Racial - Weapon Skill (Axes)" -> "Weapon Skill"; the old "Racial" / "Racial Passive" have no category.
-function Book.RacialCategory(sub)
-    local category = sub and (sub:match("^Racial%s*%-%s*([^%(]-)%s*%(") or sub:match("^Racial%s*%-%s*(.-)%s*$"))
+-- The same categories as character create's race tooltip: "Racial - Combat (Offense)" -> "Combat (Offense)".
+-- Stock racials whose rank text is still plain "Racial" / "Racial Passive" (Blood Fury, Shatter Curse...) take theirs
+-- from TEMUCRAFT_RACIAL_CATEGORIES (the Temucraft interface patch, made from the same data as the race tooltip), by
+-- spell id, then by name.
+function Book.RacialCategory(sub, spellID, name)
+    local category = sub and sub:match("^Racial%s*%-%s*(.-)%s*$")
     if category and category ~= "" then return category end
+    local known = _G.TEMUCRAFT_RACIAL_CATEGORIES
+    if type(known) == "table" then
+        category = (spellID and known.byId and known.byId[spellID]) or (name and known.byName and known.byName[name])
+        if category and category ~= "" then return category end
+    end
     return nil
 end
 
+-- The groups in the race tooltip's order; inside a group its sub-groups alphabetically ("Combat (Defense)",
+-- "Combat (Healing)", "Combat (Offense)").
 local RACIAL_ORDER = { "Combat", "Stats", "Resistance", "Weapon Skill", "Profession", "Utility" }
+
+function Book.RacialSortKey(title)
+    local group = title and (title:match("^(.-)%s*%(") or title) or ""
+    for index, name in ipairs(RACIAL_ORDER) do
+        if name == group then return index, title end
+    end
+    return #RACIAL_ORDER + 1, title or ""
+end
 
 function withoutRacials(list)   -- assigns the local declared above Book.ClassSections
     local out = {}
@@ -592,7 +610,7 @@ local function racialSections(filters)
             if Book.IsRacial(entry) and kept(entry, filters) then
                 entry.racial = true
                 if entry.passive then entry.effect = racialEffect(entry) end
-                local title = Book.RacialCategory(entry.sub) or tr["Racial"]
+                local title = Book.RacialCategory(entry.sub, entry.spellID, entry.name) or tr["Racial"]
                 if not groups[title] then
                     groups[title] = {}
                     order[#order + 1] = title
@@ -602,21 +620,20 @@ local function racialSections(filters)
             end
         end
     end
-    local sections, used = {}, {}
-    local function take(title)
-        if groups[title] and not used[title] then
-            used[title] = true
-            sections[#sections + 1] = { title = title, entries = groups[title] }
-        end
-    end
-    for _, title in ipairs(RACIAL_ORDER) do take(title) end
-    local rest = {}
+    local sections, titles = {}, {}
     for _, title in ipairs(order) do
-        if not used[title] and title ~= tr["Racial"] then rest[#rest + 1] = title end
+        if title ~= tr["Racial"] then titles[#titles + 1] = title end
     end
-    sort(rest)
-    for _, title in ipairs(rest) do take(title) end
-    take(tr["Racial"])
+    sort(titles, function(a, b)
+        local ga, ta = Book.RacialSortKey(a)
+        local gb, tb = Book.RacialSortKey(b)
+        if ga ~= gb then return ga < gb end
+        return ta < tb
+    end)
+    if groups[tr["Racial"]] then titles[#titles + 1] = tr["Racial"] end   -- ones without a known category last
+    for _, title in ipairs(titles) do
+        sections[#sections + 1] = { title = title, entries = groups[title] }
+    end
     -- One kind of racial only: no heading needed.
     if #sections == 1 and sections[1].title == tr["Racial"] then sections[1].title = nil end
     return sections

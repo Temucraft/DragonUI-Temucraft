@@ -580,6 +580,12 @@ function Book.CardEnter(card)
     if shown.trainer then
         tip:AddLine(tr["Available from your class trainer"], 0.1, 1, 0.1)
     end
+    -- Temucraft: say where a spell's lower ranks are, so they can be found
+    if shown.lower and #shown.lower > 0 and Book.Config().rankSelectorShown ~= false and not shown.grey then
+        local where = Book.RankStyle() == "flyout" and tr["Lower ranks: click the small tab left of the icon."]
+            or tr["Lower ranks: click the arrow under the icon."]
+        tip:AddLine(where, 0.6, 0.8, 1, true)
+    end
     -- GameTooltip_OnUpdate calls this back every 0.2 s so cooldowns and costs stay current.
     card.UpdateTooltip = keepFresh and Book.CardEnter or nil
     tip:Show()
