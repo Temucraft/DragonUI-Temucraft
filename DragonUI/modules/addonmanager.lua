@@ -521,10 +521,13 @@ local function ApplyFilter()
     end
 end
 
+-- DragonUI and its settings addon can't be turned off from here: without DragonUI_Options, /dui has no window.
+local PROTECTED = { DragonUI = true, DragonUI_Options = true }
+
 local function TakeSnapshot()
     wipe(snapshot)
     for i = 1, GetNumAddOns() do
-        if GetAddOnInfo(i) == "DragonUI" then
+        if PROTECTED[GetAddOnInfo(i)] then
             snapshot[i] = true
         else
             snapshot[i] = select(4, GetAddOnInfo(i)) and true or false
@@ -537,7 +540,7 @@ end
 local function RestoreSnapshot()
     if applied then return end
     for i, wasEnabled in ipairs(snapshot) do
-        if GetAddOnInfo(i) ~= "DragonUI" then
+        if not PROTECTED[GetAddOnInfo(i)] then
             if wasEnabled then EnableAddOn(i) else DisableAddOn(i) end
         end
     end
@@ -609,6 +612,7 @@ local function CreateRow(i)
     row.Text:SetJustifyH("LEFT")
 
     check:SetScript("OnClick", function(self)
+        if PROTECTED[GetAddOnInfo(self.addonIndex)] then self:SetChecked(true); return end
         if self:GetChecked() then EnableAddOn(self.addonIndex) else DisableAddOn(self.addonIndex) end
         UpdateAddonList()
     end)
@@ -656,7 +660,8 @@ local function FillRow(row, data)
         end
     end
 
-    if name == "DragonUI" then
+    if PROTECTED[name] then
+        if not enabled then EnableAddOn(index) end
         check:Disable()
         check:SetChecked(true)
         row.Text:SetTextColor(1, 0.82, 0)
@@ -851,7 +856,7 @@ local function BuildWindow()
         -- The settings addon is part of DragonUI, not one of the addons this button is for ruling out.
         for i = 1, GetNumAddOns() do
             local n = GetAddOnInfo(i)
-            if n ~= "DragonUI" and n ~= "DragonUI_Options" then
+            if not PROTECTED[n] then
                 DisableAddOn(i)
             end
         end
